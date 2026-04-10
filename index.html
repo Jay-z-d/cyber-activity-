@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>明辨虚实 · 听声辨真假</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: #0d0d0d;
+      color: #f0f0f0;
+      min-height: 100vh;
+    }
+
+    .page { display: none; min-height: 100vh; padding: 32px 20px 48px; }
+    .page.active { display: flex; flex-direction: column; }
+
+    /* ── 封面 ── */
+    #cover {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: radial-gradient(ellipse at top, #1a1a2e 0%, #0d0d0d 70%);
+    }
+    .cover-badge {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: #00e5ff;
+      margin-bottom: 20px;
+    }
+    .cover-title {
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 10px;
+    }
+    .cover-title span { color: #00e5ff; }
+    .cover-sub {
+      font-size: 15px;
+      color: #888;
+      margin-bottom: 16px;
+      line-height: 1.7;
+    }
+    .cover-rule {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 48px;
+      padding: 12px 20px;
+      border: 1px solid #222;
+      border-radius: 10px;
+      line-height: 1.8;
+      max-width: 300px;
+    }
+    .cover-rule span { color: #00e5ff; }
+    .btn-primary {
+      background: #00e5ff;
+      color: #0d0d0d;
+      border: none;
+      padding: 15px 48px;
+      border-radius: 99px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s;
+    }
+    .btn-primary:active { opacity: .8; }
+
+    /* ── 答题页 ── */
+    .q-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .q-counter {
+      font-size: 13px;
+      color: #555;
+    }
+    .q-counter span { color: #00e5ff; }
+
+    .progress-bar {
+      height: 4px;
+      background: #2a2a2a;
+      border-radius: 99px;
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #00e5ff;
+      border-radius: 99px;
+      transition: width .4s ease;
+    }
+
+    .q-title {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    /* ── 音频播放器 ── */
+    .audio-block {
+      background: #141414;
+      border: 1px solid #252525;
+      border-radius: 14px;
+      padding: 6px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .audio-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: #00e5ff;
+      min-width: 44px;
+      letter-spacing: 1px;
+    }
+    audio {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+    }
+
+    /* ── 选项按钮 ── */
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .btn-choice {
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid #2a2a2a;
+      background: #141414;
+      color: #ddd;
+      font-size: 15px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .2s, background .2s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-choice .dot {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 2px solid #444;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .btn-choice:active { opacity: .8; }
+    .btn-choice.correct {
+      border-color: #4caf50;
+      background: #4caf5015;
+      color: #4caf50;
+    }
+    .btn-choice.correct .dot { border-color: #4caf50; background: #4caf50; color: #fff; }
+    .btn-choice.wrong {
+      border-color: #f44336;
+      background: #f4433615;
+      color: #f44336;
+    }
+    .btn-choice.wrong .dot { border-color: #f44336; background: #f44336; color: #fff; }
+    .btn-choice.dim { opacity: .35; }
+
+    /* ── 反馈区 ── */
+    .feedback {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.7;
+      display: none;
+    }
+    .feedback.correct { background: #4caf5015; color: #4caf50; border: 1px solid #4caf5030; display: block; }
+    .feedback.wrong   { background: #f4433615; color: #f44336; border: 1px solid #f4433630; display: block; }
+
+    .hint {
+      margin-top: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 12px;
+      color: #00e5ffaa;
+      background: #00e5ff0d;
+      border: 1px solid #00e5ff22;
+      line-height: 1.7;
+      display: none;
+    }
+    .hint.show { display: block; }
+
+    .btn-next {
+      margin-top: 20px;
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #00e5ff33;
+      background: #00e5ff11;
+      color: #00e5ff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+    .btn-next.show { display: block; }
+
+    /* ── 结果页 ── */
+    #result {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .score-ring {
+      width: 148px; height: 148px;
+      border-radius: 50%;
+      border: 6px solid #00e5ff;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      margin: 0 auto 28px;
+    }
+    .score-num { font-size: 44px; font-weight: 700; color: #00e5ff; line-height: 1; }
+    .score-label { font-size: 13px; color: #555; margin-top: 4px; }
+    .result-title { font-size: 22px; font-weight: 700; margin-bottom: 10px; }
+    .result-desc { font-size: 14px; color: #888; margin-bottom: 32px; line-height: 1.8; white-space: pre-line; }
+
+    .tips-box {
+      background: #141414;
+      border: 1px solid #252525;
+      border-radius: 16px;
+      padding: 20px;
+      text-align: left;
+      width: 100%;
+      max-width: 360px;
+      margin-bottom: 36px;
+    }
+    .tips-title { font-size: 11px; color: #555; letter-spacing: 2px; margin-bottom: 14px; }
+    .tips-list { list-style: none; }
+    .tips-list li {
+      font-size: 13px;
+      color: #bbb;
+      padding: 8px 0;
+      border-bottom: 1px solid #1e1e1e;
+      display: flex; align-items: flex-start; gap: 10px;
+      line-height: 1.5;
+    }
+    .tips-list li:last-child { border-bottom: none; }
+    .tips-list li::before { content: "✦"; color: #00e5ff; flex-shrink: 0; margin-top: 1px; }
+
+    .btn-restart {
+      padding: 14px 44px;
+      border-radius: 99px;
+      border: 1px solid #333;
+      background: transparent;
+      color: #888;
+      font-size: 15px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ 封面 ══════════ -->
+<div class="page active" id="cover">
+  <p class="cover-badge">网络安全月 · 计算学部团委</p>
+  <h1 class="cover-title">听声<span>辨真假</span></h1>
+  <p class="cover-sub">AI 合成声音越来越逼真<br>你能听出破绽吗？</p>
+  <div class="cover-rule">
+    每题播放 <span>A、B 两段音频</span><br>
+    判断哪段是 <span>AI 合成</span> 的<br>
+    共 5 题
+  </div>
+  <button class="btn-primary" onclick="startQuiz()">开始挑战</button>
+</div>
+
+<!-- ══════════ 答题页 ══════════ -->
+<div class="page" id="quiz">
+  <div class="q-header">
+    <div class="q-counter">第 <span id="q-num">1</span> 题 / 共 5 题</div>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress" style="width:0%"></div>
+  </div>
+
+  <p class="q-title" id="q-title"></p>
+
+  <div class="audio-block">
+    <span class="audio-tag">A</span>
+    <audio id="audioA" controls></audio>
+  </div>
+  <div class="audio-block">
+    <span class="audio-tag">B</span>
+    <audio id="audioB" controls></audio>
+  </div>
+
+  <div class="choices">
+    <button class="btn-choice" id="btn-A" onclick="answer('A')">
+      <div class="dot">A</div>
+      音频 A 是 AI 合成
+    </button>
+    <button class="btn-choice" id="btn-B" onclick="answer('B')">
+      <div class="dot">B</div>
+      音频 B 是 AI 合成
+    </button>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+  <div class="hint" id="hint"></div>
+  <button class="btn-next" id="btn-next" onclick="nextQ()">下一题 →</button>
+</div>
+
+<!-- ══════════ 结果页 ══════════ -->
+<div class="page" id="result">
+  <div class="score-ring">
+    <div class="score-num" id="final-score">0</div>
+    <div class="score-label">答对 / 5 题</div>
+  </div>
+  <h2 class="result-title" id="result-title"></h2>
+  <p class="result-desc" id="result-desc"></p>
+  <div class="tips-box">
+    <div class="tips-title">辨别 AI 语音的关键特征</div>
+    <ul class="tips-list">
+      <li>语调过于平稳，缺少真实的停顿与犹豫</li>
+      <li>情感转换生硬，笑声哭声不自然</li>
+      <li>多音字或方言词发音可能出错</li>
+      <li>句子节奏机械，像"朗读"而非"说话"</li>
+      <li>背景噪音为零，真实录音有环境音</li>
+    </ul>
+  </div>
+  <button class="btn-restart" onclick="restart()">再挑战一次</button>
+</div>
+
+<script>
+// ── 题目数据（5题，对应5段音频）──────────────────────────
+// answer: 哪个选项是 AI 合成（"A" 或 "B"）
+// 注意：每次渲染时 A/B 随机打乱，answer 会自动换算
+const QUESTIONS = [
+  {
+    title: "仔细听两段音频，判断哪段是 AI 合成的声音？",
+    real: "audio/真实音频_01_尊敬的各位.m4a",
+    ai:   "audio/[沉稳讲解男声]尊敬的各位......雷达盲区。.mp3",
+    hint: "AI 语音最大破绽：整段语调几乎没有起伏，像在「念」稿子，而不是在「说」话。"
+  },
+  {
+    title: "听完两段音频后，哪段是 AI 克隆的声音？",
+    real: "audio/真实音频_02_四十公里是.m4a",
+    ai:   "audio/[沉稳讲解男声]四十公里是......彻底失明。.mp3",
+    hint: "注意听句子之间的停顿——真实人声停顿有长有短，AI 停顿节奏高度一致。"
+  },
+  {
+    title: "哪段音频是由 AI 合成技术生成的？",
+    real: "audio/真实音频_03_终于在一.m4a",
+    ai:   "audio/[沉稳讲解男声]终于，在一......就此打响。.mp3",
+    hint: "真人录音中通常能听到轻微的环境噪声或呼吸声，AI 合成音频背景往往极度干净。"
+  },
+  {
+    title: "两段音频中，哪段的声音来自 AI 语音合成？",
+    real: "audio/真实音频_04_要说起雷达.m4a",
+    ai:   "audio/[沉稳讲解男声]要说起雷达......上的目标。.mp3",
+    hint: "AI 语音对情感词（如「令人震撼」「无比自豪」）的处理往往平淡，缺乏人的温度。"
+  },
+  {
+    title: "最后一题！请判断哪段是 AI 合成音频？",
+    real: "audio/真实音频_05_与传统雷达.m4a",
+    ai:   "audio/[沉稳讲解男声]与传统雷达......四百公里。.mp3",
+    hint: "综合判断：语调、停顿、情感、背景音——四个维度都比较，才能最准确地识别 AI 语音。"
+  }
+];
+
+// ── 状态 ──────────────────────────────────────────────
+let index = 0;
+let score = 0;
+let answered = false;
+let aiIsA = false; // 当前题 AI 音频是否在 A 位置
+
+// ── 开始 ──────────────────────────────────────────────
+function startQuiz() {
+  index = 0; score = 0;
+  goPage('quiz');
+  renderQ();
+}
+
+// ── 渲染题目 ──────────────────────────────────────────
+function renderQ() {
+  answered = false;
+  const q = QUESTIONS[index];
+
+  document.getElementById('q-num').textContent = index + 1;
+  document.getElementById('progress').style.width = (index / QUESTIONS.length * 100) + '%';
+  document.getElementById('q-title').textContent = q.title;
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('hint').className = 'hint';
+  document.getElementById('btn-next').className = 'btn-next';
+
+  // 随机决定 AI 是 A 还是 B
+  aiIsA = Math.random() > 0.5;
+  document.getElementById('audioA').src = aiIsA ? q.ai : q.real;
+  document.getElementById('audioB').src = aiIsA ? q.real : q.ai;
+
+  // 重置按钮
+  ['A', 'B'].forEach(k => {
+    const btn = document.getElementById('btn-' + k);
+    btn.className = 'btn-choice';
+    btn.disabled = false;
+  });
+}
+
+// ── 答题 ──────────────────────────────────────────────
+function answer(choice) {
+  if (answered) return;
+  answered = true;
+
+  // 用户选的是 A/B，判断是否是 AI
+  const userPickedAI = (choice === 'A') ? aiIsA : !aiIsA;
+  const correctChoice = aiIsA ? 'A' : 'B';
+  const fb = document.getElementById('feedback');
+  const hint = document.getElementById('hint');
+
+  if (userPickedAI) {
+    score++;
+    fb.textContent = '✓ 答对了！你听出了 AI 合成的痕迹。';
+    fb.className = 'feedback correct';
+    document.getElementById('btn-' + choice).className = 'btn-choice correct';
+    document.getElementById('btn-' + (choice === 'A' ? 'B' : 'A')).className = 'btn-choice dim';
+  } else {
+    fb.textContent = `✗ 答错了，音频 ${correctChoice} 才是 AI 合成的。`;
+    fb.className = 'feedback wrong';
+    document.getElementById('btn-' + choice).className = 'btn-choice wrong';
+    document.getElementById('btn-' + correctChoice).className = 'btn-choice correct';
+  }
+
+  hint.textContent = '💡 ' + QUESTIONS[index].hint;
+  hint.className = 'hint show';
+
+  // 禁用按钮
+  ['A', 'B'].forEach(k => document.getElementById('btn-' + k).disabled = true);
+
+  const isLast = index >= QUESTIONS.length - 1;
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.className = 'btn-next show';
+  nextBtn.textContent = isLast ? '查看结果 →' : '下一题 →';
+}
+
+// ── 下一题 ──────────────────────────────────────────
+function nextQ() {
+  index++;
+  if (index >= QUESTIONS.length) {
+    showResult();
+  } else {
+    renderQ();
+    window.scrollTo(0, 0);
+  }
+}
+
+// ── 结果 ─────────────────────────────────────────────
+function showResult() {
+  document.getElementById('final-score').textContent = score;
+  const pct = score / QUESTIONS.length;
+  let title, desc;
+  if (pct === 1) {
+    title = '满分！听声达人';
+    desc = '5 题全对，你对 AI 语音的识别能力非常强！\n在 AI 诈骗电话横行的今天，这项能力至关重要。';
+  } else if (pct >= 0.6) {
+    title = '不错，继续提升';
+    desc = '你已经掌握了基本的辨别能力。\n多留意 AI 语音的节奏感和情感起伏，会更准。';
+  } else {
+    title = 'AI 太厉害了？';
+    desc = 'AI 合成声音确实越来越以假乱真。\n记住右边这些特征，下次一定能识破！';
+  }
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-desc').textContent = desc;
+  document.getElementById('progress').style.width = '100%';
+  goPage('result');
+}
+
+// ── 重来 ─────────────────────────────────────────────
+function restart() {
+  goPage('cover');
+}
+
+// ── 页面切换 ─────────────────────────────────────────
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
